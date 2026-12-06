@@ -1,0 +1,56 @@
+# Unity standard
+[L]ibrary/
+[T]emp/
+[O]bj/
+[B]uild/
+[B]uilds/
+[Assets]/[P]ackages
+
+# Visual Studio / Rider
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.VC.VC.opendb
+*.pidb.meta
+*.sln.meta
+*.csproj.meta
+*.unityproj.meta
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Python / pygame-ce
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+.env
+.venv
+.pytest_cache/
+.coverage
+*.pyc
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
