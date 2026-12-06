@@ -10,13 +10,14 @@ import time
 class Job:
     """Одна задача в очереди."""
     id: int
-    kind: str              # "dig", "build", "haul", "idle"
+    kind: str              # "dig", "haul", "deliver", "idle"
     target_x: int          # глобальный тайл X (для копания/строительства)
     target_y: int          # глобальный тайл Y
     priority: int = 0      # выше = важнее
     created_at: float = field(default_factory=time.time)
     assigned_to: Optional[int] = None  # id колониста
     completed: bool = False
+    item_id: Optional[int] = None      # для haul/deliver: id предмета на земле
 
 
 class JobBoard:
@@ -26,8 +27,9 @@ class JobBoard:
         self._jobs: List[Job] = []
         self._next_id = 1
 
-    def add_job(self, kind: str, tx: int, ty: int, priority: int = 0) -> int:
-        job = Job(id=self._next_id, kind=kind, target_x=tx, target_y=ty, priority=priority)
+    def add_job(self, kind: str, tx: int, ty: int, priority: int = 0, item_id: Optional[int] = None) -> int:
+        job = Job(id=self._next_id, kind=kind, target_x=tx, target_y=ty,
+                  priority=priority, item_id=item_id)
         self._jobs.append(job)
         self._next_id += 1
         return job.id

@@ -6,6 +6,7 @@ from config import (
     CHUNK_SIZE, TILE_SIZE, TILE_AIR, TILE_GRASS, TILE_DIRT,
     TILE_STONE, TILE_TREE, TILE_WATER,
 )
+from item import Item
 
 TileCoord = Tuple[int, int]   # (tx, ty) в тайлах
 ChunkCoord = Tuple[int, int]  # (cx, cy) в чанках
@@ -27,6 +28,8 @@ class World:
     def __init__(self, seed: Optional[int] = None):
         self.chunks: Dict[ChunkCoord, Dict[TileCoord, int]] = {}
         self.rng = random.Random(seed)
+        self.ground_items: list[Item] = []
+        self._item_id = 1
         self._generate_starter_area()
 
     def _generate_starter_area(self):
@@ -73,7 +76,50 @@ class World:
         self.chunks[(cx, cy)][(lx, ly)] = tile
 
     def destroy_tile(self, tx: int, ty: int):
+        tile = self.get_tile(tx, ty)
         self.set_tile(tx, ty, TILE_AIR)
+        if tile in (TILE_GRASS, TILE_DIRT, TILE_STONE, TILE_TREE):
+            self.drop_item(tile, tx, ty)
+
+    def drop_item(self, kind: int, tx: int, ty: int) -> Item:
+        """Опустить предмет в центр тайла (tx, ty)."""
+        item = Item(
+            id=self._item_id,
+            kind=kind,
+            x=tx * TILE_SIZE + TILE_SIZE // 2,
+            y=ty * TILE_SIZE + TILE_SIZE // 2,
+        )
+        self._item_id += 1
+        self.ground_items.append(item)
+        return item
+
+    def remove_item(self, item_id: int) -> bool:
+        for i, it in enumerate(self.ground_items):
+            if it.id == item_id and not it.picked_up:
+                self.ground_items.pop(i)
+                return True
+        return False
+
+    def find_item(self, item_id: int) -> Optional[Item]:
+        """Найти не подобраный предмет по id."""
+        for it in self.ground_items:
+            if it.id == item_id and not it.picked_up:
+                return it
+        return None
+
+    def find_items_near(self, px: float, py: float, radius: float = 10.0) -> list[Item]:
+        """Вернуть не подобраные предметы в радиусе radius пикселей от (px, py)."""
+        result = []
+        for it in self.ground_items:
+            if it.picked_up:
+                continue
+            if ((it.x - px) ** 2 + (it.y - py) ** 2) ** 0.5 <= radius:
+                result.append(it)
+        return result
+
+    def item_kind_name(self, kind: int) -> str:
+        from item import RESOURCE_NAMES
+        return RESOURCE_NAMES.get(kind, "item")
 
     def visible_range(self, screen_w: int, screen_h: int, offset_x: int, offset_y: int):
         """Диапазон глобальных тайлов, попадающих в экран (с запасом 1 тайл)."""

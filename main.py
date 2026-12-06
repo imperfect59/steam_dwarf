@@ -13,7 +13,7 @@ from config import (
     SCREEN_WIDTH, SCREEN_HEIGHT, FPS, TITLE, COLOR_BG, COLOR_UI_TEXT,
     COLOR_COLONIST, COLOR_JOB, TILE_SIZE, TILE_AIR, TILE_GRASS,
     TILE_DIRT, TILE_STONE, TILE_TREE, TILE_WATER, TILE_COLORS,
-    COLONIST_SIZE,
+    COLONIST_SIZE, STOCKPILE_TX, STOCKPILE_TY,
 )
 from world import World, chunk_of
 from colonist import Colonist, Role
@@ -86,6 +86,16 @@ def main():
         for c in colonists:
             c.update(dt, world, job_board)
 
+        # авто-создание задач на сбор (haul) для новых предметов на земле
+        for it in world.ground_items:
+            if it.picked_up:
+                continue
+            exists = any(j.item_id == it.id and not j.completed for j in job_board._jobs)
+            if not exists:
+                tx = int(it.x // TILE_SIZE)
+                ty = int(it.y // TILE_SIZE)
+                job_board.add_job("haul", tx, ty, priority=2, item_id=it.id)
+
         # --- отрисовка ---
         screen.fill(COLOR_BG)
 
@@ -98,6 +108,21 @@ def main():
                 tile = world.get_tile(tx, ty)
                 if tile != TILE_AIR:
                     draw_tile(screen, tx, ty, tile, int(cam_x), int(cam_y))
+
+        # склад
+        spx = STOCKPILE_TX * TILE_SIZE - int(cam_x)
+        spy = STOCKPILE_TY * TILE_SIZE - int(cam_y)
+        pygame.draw.rect(screen, (90, 90, 110), (spx, spy, TILE_SIZE, TILE_SIZE))
+        pygame.draw.rect(screen, (200, 200, 210), (spx, spy, TILE_SIZE, TILE_SIZE), 2)
+
+        # предметы на земле
+        for it in world.ground_items:
+            if it.picked_up:
+                continue
+            px = it.x - int(cam_x)
+            py = it.y - int(cam_y)
+            if -16 <= px <= SCREEN_WIDTH and -16 <= py <= SCREEN_HEIGHT:
+                pygame.draw.circle(screen, it.color, (int(px), int(py)), 4)
 
         # выделение таyla под мышкой
         mx, my = pygame.mouse.get_pos()
@@ -130,6 +155,11 @@ def main():
         screen.blit(info, (10, 10))
         hint = font.render("ЛКМ на тайле — задача на разрушение | WASD — камера | ESC — выход", True, COLOR_UI_TEXT)
         screen.blit(hint, (10, SCREEN_HEIGHT - 24))
+
+        inv = colonists[0].inventory
+        inv_text = " | ".join(f"{k}:{v}" for k, v in inv.items() if v > 0) or "пусто"
+        inv_surf = font.render(f"Инв колона 1: {inv_text}", True, COLOR_UI_TEXT)
+        screen.blit(inv_surf, (10, SCREEN_HEIGHT - 48))
 
         # отладочная инфа о job board справа
         dbg = job_board.debug_list()
